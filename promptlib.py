@@ -55,7 +55,7 @@ def call_gemini(prompt):
         raise RuntimeError("no API key: add GEMINI_API_KEY to .env.local (or use --dry-run)")
     from google import genai
     client = genai.Client(api_key=key)
-    model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+    model = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
     return client.models.generate_content(model=model, contents=prompt).text
 
 
@@ -91,8 +91,8 @@ def main(argv=None):
     load_env()
     try:
         print(complete(filled))
-    except RuntimeError as e:
-        print(f"error: {e}", file=sys.stderr)
+    except Exception as e:  # network/API errors: short message, no traceback
+        print(f"error: {type(e).__name__}: {str(e)[:300]}", file=sys.stderr)
         return 1
     return 0
 
