@@ -93,7 +93,11 @@ def main(argv=None):
     try:
         print(complete(filled))
     except Exception as e:  # network/API errors: short message, no traceback
-        print(f"error: {type(e).__name__}: {str(e)[:300]}", file=sys.stderr)
+        msg = str(e)
+        for var in ("GEMINI_API_KEY", "GOOGLE_API_KEY"):
+            if os.environ.get(var):
+                msg = msg.replace(os.environ[var], "[redacted]")
+        print(f"error: {type(e).__name__}: {msg[:300]}", file=sys.stderr)
         return 1
     return 0
 
