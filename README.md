@@ -20,19 +20,20 @@ An AI coding assistant drafted the prompt templates, the script and the tests. I
 
 ## What broke and how it was fixed
 - A first test call to Gemini returned `404 NOT_FOUND`: the default model `gemini-2.5-flash` is no longer available to new users. The API message suggested `gemini-3.8-flash`, so that is now the default; override it with `GEMINI_MODEL`. I did not confirm the new default works end to end (a follow-up call hung and I stopped it).
-- The SDK raised a long traceback on API errors. `main()` now catches them and prints one short error line.
+- The SDK raised a long traceback on API errors. `main()` now catches them and prints one short error line, with any API key value replaced by `[redacted]` (tested).
 - A value containing `{{x}}` could be expanded twice if substituted in a loop. `fill()` uses one regex pass, and a test covers it.
 
 ## How to run
 ```bash
 pip install -r requirements.txt
-python -m pytest
+pip install -r requirements-dev.txt   # only needed for tests
+python -m pytest   # 14 tests
 ```
 Preview a filled prompt (no API call, no key needed):
 ```bash
 python promptlib.py sql-from-schema --dry-run --var dialect=SQLite --var "schema=books(id,title,author_id)" --var "question=How many books are there?"
 ```
-Call Gemini: copy `.env.example` to `.env.local`, set `GEMINI_API_KEY`, then run the same command without `--dry-run`. `--var name=@file.txt` reads a value from a file. `LLM_PROVIDER` picks the provider; only `gemini` exists today.
+Call Gemini: copy `.env.example` to `.env.local`, set `GEMINI_API_KEY`, then run the same command without `--dry-run`. `--var name=@file.txt` reads a value from a file. This is intentional, but it means the whole file is sent to Gemini on a live run, so never point it at a file you would not paste into a chat. `--dry-run` shows exactly what would be sent. `LLM_PROVIDER` picks the provider; only `gemini` exists today.
 
 ## Limits
 - Live Gemini calls are unverified (see above).
