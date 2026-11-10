@@ -55,6 +55,7 @@ def call_gemini(prompt):
         raise RuntimeError("no API key: add GEMINI_API_KEY to .env.local (or use --dry-run)")
     from google import genai
     client = genai.Client(api_key=key)
+    # default model is unverified, set your own with GEMINI_MODEL
     model = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
     return client.models.generate_content(model=model, contents=prompt).text
 
