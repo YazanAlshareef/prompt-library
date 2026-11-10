@@ -31,7 +31,7 @@ East,1500
 ## Example output
 not run with live key
 
-Expected shape: up to 3 sentences; names East (1500) as highest and South (800) as lowest; no causes.
+Expected (hand-written): up to 3 sentences; names East (1500) as highest and South (800) as lowest; no causes.
 
 ## Known failure
 Arithmetic: asked for totals or averages, the model may compute them wrong. Compute numbers in code or Excel and pass them in; use this prompt only for wording. Large tables also exceed what the model reads reliably.

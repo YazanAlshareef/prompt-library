@@ -31,7 +31,7 @@ question: Which 3 authors sold the most copies?
 ## Example output
 not run with live key
 
-Expected shape: a SQL code block joining `authors`, `books`, `sales`, with `GROUP BY` author, `SUM(qty)`, `ORDER BY ... DESC LIMIT 3`, then one sentence.
+Expected (hand-written): a SQL code block joining `authors`, `books`, `sales`, with `GROUP BY` author, `SUM(qty)`, `ORDER BY ... DESC LIMIT 3`, then one sentence.
 
 ## Known failure
 Models invent a column that sounds right (for example `authors.country`). The "only columns in the schema" rule reduces this but does not remove it. Always run the query against the real database before trusting it.

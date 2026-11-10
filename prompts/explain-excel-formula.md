@@ -25,7 +25,7 @@ context: A = product ID, B = price, F2 = the ID being looked up
 ## Example output
 not run with live key
 
-Expected shape: one summary sentence (looks up the price for the ID in F2, else "none"), a numbered list MATCH then INDEX then IFERROR, one edge case (duplicate IDs return only the first match).
+Expected (hand-written): one summary sentence (looks up the price for the ID in F2, else "none"), a numbered list MATCH then INDEX then IFERROR, one edge case (duplicate IDs return only the first match).
 
 ## Known failure
 Long nested formulas: the model sometimes explains the outer function correctly but mislabels which argument is which inside the inner ones. Check the explanation against the formula yourself.

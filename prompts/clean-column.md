@@ -31,7 +31,7 @@ April 6, 2024
 ## Example output
 not run with live key
 
-Expected shape: four lines, one per input value, each `YYYY-MM-DD` or `UNCHANGED:<original>`. No prose.
+Expected (hand-written): four lines, one per input value, each `YYYY-MM-DD` or `UNCHANGED:<original>`. No prose.
 
 ## Known failure
 Ambiguous dates such as `3/4/2024` (3 April or March 4?). A model picks one silently instead of flagging it. Fix: state the day/month order in `target_format`, e.g. "input dates are day/month/year".
