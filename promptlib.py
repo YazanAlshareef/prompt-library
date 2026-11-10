@@ -1,0 +1,101 @@
+"""Fill a prompt template from prompts/*.md and optionally send it to an LLM."""
+import argparse
+import os
+import re
+import sys
+from pathlib import Path
+
+PLACEHOLDER = re.compile(r"\{\{(\w+)\}\}")
+PROMPT_DIR = Path(__file__).parent / "prompts"
+
+
+def load_template(path):
+    """Return the text of the first ```template block in a prompt file."""
+    text = Path(path).read_text(encoding="utf-8")
+    m = re.search(r"```template\n(.*?)\n```", text, re.S)
+    if not m:
+        raise ValueError(f"no ```template block in {path}")
+    return m.group(1)
+
+
+def placeholders(template):
+    return sorted(set(PLACEHOLDER.findall(template)))
+
+
+def fill(template, values):
+    """Replace {{name}} with values[name]. Missing names raise KeyError."""
+    missing = [p for p in placeholders(template) if p not in values]
+    if missing:
+        raise KeyError(f"missing values: {', '.join(missing)}")
+    # one-pass substitution so a value containing {{x}} is not expanded again
+    return PLACEHOLDER.sub(lambda m: values[m.group(1)], template)
+
+
+def parse_vars(pairs):
+    """['a=1', 'b=@file.txt'] -> {'a': '1', 'b': <file contents>}."""
+    out = {}
+    for pair in pairs:
+        name, sep, value = pair.partition("=")
+        if not sep or not name:
+            raise ValueError(f"bad --var '{pair}', expected name=value")
+        if value.startswith("@"):
+            value = Path(value[1:]).read_text(encoding="utf-8").rstrip("\n")
+        out[name] = value
+    return out
+
+
+def load_env():
+    from dotenv import load_dotenv
+    load_dotenv(Path(__file__).parent / ".env.local")
+
+
+def call_gemini(prompt):
+    key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
+    if not key:
+        raise RuntimeError("no API key: add GEMINI_API_KEY to .env.local (or use --dry-run)")
+    from google import genai
+    client = genai.Client(api_key=key)
+    model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+    return client.models.generate_content(model=model, contents=prompt).text
+
+
+# the one adapter: add a new provider by adding an entry here
+PROVIDERS = {"gemini": call_gemini}
+
+
+def complete(prompt):
+    name = os.environ.get("LLM_PROVIDER", "gemini").lower()
+    if name not in PROVIDERS:
+        raise RuntimeError(f"unknown LLM_PROVIDER '{name}', choose from: {', '.join(PROVIDERS)}")
+    return PROVIDERS[name](prompt)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("prompt", help="name in prompts/ (e.g. sql-from-schema) or a path")
+    ap.add_argument("--var", action="append", default=[], help="name=value or name=@file")
+    ap.add_argument("--dry-run", action="store_true", help="print the filled prompt, no API call")
+    args = ap.parse_args(argv)
+
+    path = Path(args.prompt)
+    if not path.exists():
+        path = PROMPT_DIR / f"{args.prompt}.md"
+    try:
+        filled = fill(load_template(path), parse_vars(args.var))
+    except (KeyError, ValueError, OSError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+    if args.dry_run:
+        print(filled)
+        return 0
+    load_env()
+    try:
+        print(complete(filled))
+    except RuntimeError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
