@@ -82,10 +82,11 @@ class _FakeClient:
     seen = {}
 
     def __init__(self, api_key, http_options):
-        _FakeClient.seen = {"timeout": http_options.timeout}
+        _FakeClient.seen = {"timeout": http_options.timeout, "api_key": api_key}
         self.models = self
 
     def generate_content(self, model, contents):
+        _FakeClient.seen["model"] = model
         class R:
             text = _FakeClient.reply
         return R()
@@ -108,3 +109,62 @@ def test_gemini_empty_reply_is_an_error(monkeypatch):
     _use_fake_client(monkeypatch, None)
     with pytest.raises(RuntimeError, match="empty response"):
         promptlib.call_gemini("hi")
+
+
+def test_unknown_prompt_name_exits_2(capsys):
+    assert promptlib.main(["no-such-prompt", "--dry-run"]) == 2
+    assert "error:" in capsys.readouterr().err
+
+
+def test_var_file_missing_exits_2(tmp_path, capsys):
+    missing = tmp_path / "nope.txt"
+    rc = promptlib.main(["explain-excel-formula", "--dry-run", "--var", f"formula=@{missing}", "--var", "context=y"])
+    assert rc == 2
+    assert "error:" in capsys.readouterr().err
+
+
+def test_gemini_no_key_is_an_error(monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    with pytest.raises(RuntimeError, match="no API key"):
+        promptlib.call_gemini("hi")
+
+
+def test_gemini_falls_back_to_google_api_key(monkeypatch):
+    _use_fake_client(monkeypatch, "ok")
+    monkeypatch.delenv("GEMINI_API_KEY")
+    monkeypatch.setenv("GOOGLE_API_KEY", "FAKE-GOOGLE-KEY")
+    assert promptlib.call_gemini("hi") == "ok"
+    assert _FakeClient.seen["api_key"] == "FAKE-GOOGLE-KEY"
+
+
+def test_gemini_model_env_override(monkeypatch):
+    _use_fake_client(monkeypatch, "ok")
+    monkeypatch.setenv("GEMINI_MODEL", "fake-model-1")
+    promptlib.call_gemini("hi")
+    assert _FakeClient.seen["model"] == "fake-model-1"
+
+
+def test_main_live_run_prints_reply(monkeypatch, capsys):
+    _use_fake_client(monkeypatch, "the reply")
+    monkeypatch.setattr(promptlib, "load_env", lambda: None)
+    monkeypatch.setenv("LLM_PROVIDER", "gemini")
+    rc = promptlib.main(["explain-excel-formula", "--var", "formula=x", "--var", "context=y"])
+    assert rc == 0
+    assert capsys.readouterr().out.strip() == "the reply"
+
+
+def test_google_key_redacted_in_error(monkeypatch, capsys):
+    secret = "FAKE-GOOGLE-KEY-67890"
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setenv("GOOGLE_API_KEY", secret)
+    monkeypatch.setattr(promptlib, "load_env", lambda: None)
+
+    def boom(prompt):
+        raise ValueError(f"request failed for key={secret}")
+
+    monkeypatch.setitem(promptlib.PROVIDERS, "gemini", boom)
+    monkeypatch.setenv("LLM_PROVIDER", "gemini")
+    rc = promptlib.main(["explain-excel-formula", "--var", "formula=x", "--var", "context=y"])
+    err = capsys.readouterr().err
+    assert rc == 1 and secret not in err and "[redacted]" in err
