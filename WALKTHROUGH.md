@@ -1,16 +1,28 @@
-# Walkthrough: every file
+# Walkthrough
 
-- `README.md` - what the repo is, what broke, how to run, limits.
-- `LICENSE` - MIT license, copyright Yazan Alshareef.
-- `.gitignore` - keeps `.env.local` (your API key), caches and virtualenvs out of git.
-- `.env.example` - template for `.env.local`: `LLM_PROVIDER`, `GEMINI_API_KEY`, optional `GEMINI_MODEL`. No real key.
-- `requirements.txt` - `google-genai` (Gemini SDK) and `python-dotenv` (reads `.env.local`).
-- `requirements-dev.txt` - `pytest`, only for running tests.
-- `prompts/*.md` - the five prompts. Same sections in each: Purpose, Template (in a fenced block labelled `template`, with `{{name}}` slots), Example input, Example output, Known failure. Lines starting "Expected (hand-written)" are my description of the shape, not model output. Example outputs currently say "not run with live key".
-- `promptlib.py` - the script.
-  - `load_template` reads the `template` block from a prompt file.
-  - `fill` swaps each `{{name}}` for its value in one pass; a missing value raises an error naming it.
-  - `parse_vars` turns `--var name=value` (or `name=@file`) into a dict.
-  - `call_gemini` sends the text to Gemini; `PROVIDERS` and `complete` choose the provider from `LLM_PROVIDER`.
-  - `main` is the command line; `--dry-run` prints the filled prompt and stops.
-- `tests/test_promptlib.py` - pytest tests: filling, missing values, no double expansion, `--var` parsing, dry run, unknown provider, and a check that every prompt file has all five sections and at least one placeholder, key redaction in error output, a template-less file error, and a missing-variable exit code. 14 tests in total.
+Every file, and what it does.
+
+**Top level**
+- `README.md`: what the project is, what I could not verify, how to run it.
+- `LICENSE`: MIT, in my name.
+- `.gitignore`: keeps `.env.local` (where the API key goes), caches and virtualenvs out of git.
+- `.env.example`: a template for `.env.local`. It has `LLM_PROVIDER`, `GEMINI_API_KEY` (empty) and `GEMINI_MODEL`, which carries a note that the default is unverified.
+- `requirements.txt`: `google-genai` for Gemini and `python-dotenv` to read `.env.local`.
+- `requirements-dev.txt`: `pytest`, only needed for the tests.
+
+**`prompts/`** holds the five prompts. Each has the same sections: Purpose, Template, Example input, Example output, Known failure. The template sits in a fenced block labelled `template`, with `{{name}}` slots. Example outputs say `not run with live key`. The line starting "Expected (hand-written)" is my guess at the shape.
+
+**`promptlib.py`** is the script.
+- `load_template` pulls the `template` block out of a prompt file and raises if there is none.
+- `placeholders` lists the `{{names}}` in a template.
+- `fill` swaps each name for its value in a single pass and raises if a value is missing.
+- `parse_vars` turns `--var name=value` (or `name=@file`) into a dict.
+- `call_gemini` makes the API call with a 30 second timeout and raises on an empty reply.
+- `PROVIDERS` and `complete` pick the provider from `LLM_PROVIDER`.
+- `main` is the command line. Exit code 2 means bad input, 1 means the call failed. `--dry-run` prints the filled prompt and stops.
+
+**`tests/test_promptlib.py`** has 16 tests, all offline. They cover filling, missing values, no double expansion, `--var` parsing, dry run, an unknown provider, key redaction, the error exit codes, the timeout and the empty reply (both with a fake client). One test checks that every prompt file has all five sections and at least one placeholder.
+
+**`docs/prompt-checklist.md`** is a short checklist for writing a prompt.
+
+**`.github/workflows/ci.yml`** runs `python -m pytest -q` on every push to `main` and every pull request. It uses no secrets.
