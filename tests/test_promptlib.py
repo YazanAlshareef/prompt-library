@@ -108,3 +108,10 @@ def test_gemini_empty_reply_is_an_error(monkeypatch):
     _use_fake_client(monkeypatch, None)
     with pytest.raises(RuntimeError, match="empty response"):
         promptlib.call_gemini("hi")
+
+
+def test_directory_named_like_prompt_does_not_shadow_it(tmp_path, monkeypatch, capsys):
+    (tmp_path / "explain-excel-formula").mkdir()
+    monkeypatch.chdir(tmp_path)
+    rc = promptlib.main(["explain-excel-formula", "--dry-run", "--var", "formula=x", "--var", "context=y"])
+    assert rc == 0

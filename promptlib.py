@@ -84,7 +84,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
 
     path = Path(args.prompt)
-    if not path.exists():
+    if not path.is_file():
         path = PROMPT_DIR / f"{args.prompt}.md"
     try:
         filled = fill(load_template(path), parse_vars(args.var))
