@@ -87,7 +87,15 @@ def main(argv=None):
     if not path.exists():
         path = PROMPT_DIR / f"{args.prompt}.md"
     try:
-        filled = fill(load_template(path), parse_vars(args.var))
+        template = load_template(path)
+        values = parse_vars(args.var)
+        names = [v.partition("=")[0] for v in args.var]
+        for name in sorted(set(names)):
+            if names.count(name) > 1:
+                print(f"warning: --var {name} given more than once, using the last value", file=sys.stderr)
+            if name not in placeholders(template):
+                print(f"warning: --var {name} matches no placeholder in the template", file=sys.stderr)
+        filled = fill(template, values)
     except (KeyError, ValueError, OSError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
