@@ -76,3 +76,35 @@ def test_load_template_without_block_raises(tmp_path):
 def test_main_missing_var_exits_2(capsys):
     assert promptlib.main(["explain-excel-formula", "--dry-run"]) == 2
     assert "missing values" in capsys.readouterr().err
+
+
+class _FakeClient:
+    seen = {}
+
+    def __init__(self, api_key, http_options):
+        _FakeClient.seen = {"timeout": http_options.timeout}
+        self.models = self
+
+    def generate_content(self, model, contents):
+        class R:
+            text = _FakeClient.reply
+        return R()
+
+
+def _use_fake_client(monkeypatch, reply):
+    from google import genai
+    _FakeClient.reply = reply
+    monkeypatch.setattr(genai, "Client", _FakeClient)
+    monkeypatch.setenv("GEMINI_API_KEY", "FAKE-KEY")
+
+
+def test_gemini_call_sets_timeout(monkeypatch):
+    _use_fake_client(monkeypatch, "ok")
+    assert promptlib.call_gemini("hi") == "ok"
+    assert _FakeClient.seen["timeout"] == 30000
+
+
+def test_gemini_empty_reply_is_an_error(monkeypatch):
+    _use_fake_client(monkeypatch, None)
+    with pytest.raises(RuntimeError, match="empty response"):
+        promptlib.call_gemini("hi")

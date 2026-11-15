@@ -54,10 +54,15 @@ def call_gemini(prompt):
     if not key:
         raise RuntimeError("no API key: add GEMINI_API_KEY to .env.local (or use --dry-run)")
     from google import genai
-    client = genai.Client(api_key=key)
+    from google.genai import types
+    # 30 s limit (SDK takes milliseconds) so a stuck call fails instead of hanging
+    client = genai.Client(api_key=key, http_options=types.HttpOptions(timeout=30000))
     # default model is unverified, set your own with GEMINI_MODEL
     model = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
-    return client.models.generate_content(model=model, contents=prompt).text
+    text = client.models.generate_content(model=model, contents=prompt).text
+    if not text:  # .text is None when the reply was blocked or empty
+        raise RuntimeError("empty response from model (possibly blocked)")
+    return text
 
 
 # the one adapter: add a new provider by adding an entry here
