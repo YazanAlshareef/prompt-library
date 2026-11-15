@@ -49,6 +49,10 @@ For a live call, copy `.env.example` to `.env.local`, put your key in `GEMINI_AP
 
 Each file has a purpose, a template with `{{placeholders}}`, an example input, an example output and a known failure. `docs/prompt-checklist.md` is the list I use before adding a new one.
 
+## Diagrams
+- [Components](docs/diagrams/components.md): the functions in `promptlib.py`, the files it reads and the Gemini call.
+- [Sequences](docs/diagrams/sequences.md): the dry run and the live run.
+
 ## What is not done
 **No example output has been run against Gemini.** I had no key when I wrote the prompts, so each "Example output" says `not run with live key`, and the "Expected (hand-written)" line under it is my description of the shape, not a model reply. Once you add a key, run an example and paste the real reply in.
 
