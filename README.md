@@ -1,7 +1,44 @@
 # prompt-library
 
-Five reusable prompts for everyday data tasks, plus a tiny Python script that fills a prompt template and, if you have an API key, sends it to Gemini.
+Five prompts for common data chores (clean a column, write SQL, explain an Excel formula, summarize a table, pull fields out of text) and a small Python script that fills in a prompt and can send it to Gemini.
 
+I kept rewriting the same prompts from memory and forgetting what went wrong last time. Here each one sits in a file with an example and the failure I expect from it.
+
+This is what the script prints with `--dry-run`. It is the filled prompt, not a model reply:
+
+```text
+$ python promptlib.py sql-from-schema --dry-run --var dialect=SQLite --var "schema=books(id, title, author_id, price)" --var "question=How many books cost more than 20?"
+You are a SQL assistant for SQLite.
+
+Schema:
+books(id, title, author_id, price)
+
+Question: How many books cost more than 20?
+
+Rules:
+- Use only tables and columns that appear in the schema.
+- Return one SQL query in a code block, then one sentence explaining it.
+- If the question cannot be answered from the schema, reply exactly: CANNOT_ANSWER
+```
+
+```mermaid
+flowchart LR
+    A[prompts/name.md] -->|template block| B[fill placeholders]
+    C[--var name=value] --> B
+    B -->|--dry-run| D[print prompt]
+    B -->|live run| E[Gemini adapter] --> F[print reply]
+```
+
+## Quick start
+```bash
+git clone https://github.com/YazanAlshareef/prompt-library.git && cd prompt-library
+pip install -r requirements.txt -r requirements-dev.txt
+python -m pytest
+python promptlib.py sql-from-schema --dry-run --var dialect=SQLite --var "schema=books(id, title)" --var "question=How many books are there?"
+```
+For a live call, copy `.env.example` to `.env.local`, put your key in `GEMINI_API_KEY`, and run the same command without `--dry-run`.
+
+## The prompts
 | Prompt | File |
 |---|---|
 | Clean a column | `prompts/clean-column.md` |
@@ -10,35 +47,25 @@ Five reusable prompts for everyday data tasks, plus a tiny Python script that fi
 | Summarize a table | `prompts/summarize-table.md` |
 | Extract fields from text | `prompts/extract-fields.md` |
 
-Each prompt file has: purpose, template with `{{placeholders}}`, example input, example output, known failure.
+Each file has a purpose, a template with `{{placeholders}}`, an example input, an example output and a known failure. `docs/prompt-checklist.md` is the list I use before adding a new one.
 
-## Example outputs are NOT run yet
-No Gemini key was available when this was built, so every "Example output" says `not run with live key` and shows only the expected shape. No output was invented. To fill them in, add a key (below), run each example, and paste the real output.
+## What is not done
+**No example output has been run against Gemini.** I had no key when I wrote the prompts, so each "Example output" says `not run with live key`, and the "Expected (hand-written)" line under it is my description of the shape, not a model reply. Once you add a key, run an example and paste the real reply in.
+
+The live path is also untested. My one real call failed with `404 NOT_FOUND` because `gemini-2.5-flash` is closed to new users. The error text named `gemini-3.8-flash`, so that is the default now. I never saw it succeed: the next call hung, so I stopped it and added a 30 second timeout. Set `GEMINI_MODEL` if the default does not work for you.
 
 ## How an AI coding assistant helped
-An AI coding assistant drafted the prompt templates, the script and the tests. I reviewed each file and can explain it (see `WALKTHROUGH.md`). It looked up the current Gemini Python SDK call (`genai.Client(api_key=...).models.generate_content`) in the library docs instead of relying on memory.
+It drafted the templates, the script and the tests, and it looked up the Gemini SDK call in the docs. I read every file and wrote `WALKTHROUGH.md` so I can explain each one. The tests run offline with a fake client, so they say nothing about how Gemini behaves.
 
-## What broke and how it was fixed
-- A first test call to Gemini returned `404 NOT_FOUND`: the default model `gemini-2.5-flash` is no longer available to new users. The API message suggested `gemini-3.8-flash`, so that is now the default; override it with `GEMINI_MODEL`. I did not confirm the new default works end to end (a follow-up call hung and I stopped it).
-- The SDK raised a long traceback on API errors. `main()` now catches them and prints one short error line, with any API key value replaced by `[redacted]` (tested).
-- A value containing `{{x}}` could be expanded twice if substituted in a loop. `fill()` uses one regex pass, and a test covers it.
-
-## How to run
-```bash
-pip install -r requirements.txt
-pip install -r requirements-dev.txt   # only needed for tests
-python -m pytest   # 14 tests
-```
-Preview a filled prompt (no API call, no key needed):
-```bash
-python promptlib.py sql-from-schema --dry-run --var dialect=SQLite --var "schema=books(id,title,author_id)" --var "question=How many books are there?"
-```
-Call Gemini: copy `.env.example` to `.env.local`, set `GEMINI_API_KEY`, then run the same command without `--dry-run`. `--var name=@file.txt` reads a value from a file. This is intentional, but it means the whole file is sent to Gemini on a live run, so never point it at a file you would not paste into a chat. `--dry-run` shows exactly what would be sent. `LLM_PROVIDER` picks the provider; only `gemini` exists today.
+## What broke
+- The SDK printed a long traceback on API errors. `main()` now prints one line and replaces the API key with `[redacted]` if it shows up in the message. A test covers that.
+- Substituting placeholders in a loop would expand a `{{x}}` that appears inside a value. `fill()` does one pass instead, with a test.
+- A blocked reply comes back with `text` set to `None`. That now raises a clear error instead of printing `None`.
 
 ## Limits
-- Live Gemini calls are unverified (see above).
-- Only one provider. The switch is a dict in `promptlib.py`; adding another means writing one function.
-- Placeholders are plain text replacement: no escaping, no validation of values.
-- Prompts were not benchmarked. Treat the "Known failure" notes as starting points, not measured rates.
+- One provider. `PROVIDERS` in `promptlib.py` is a dict, so a second one is one function.
+- `--var name=@file.txt` reads the file and sends all of it to Gemini on a live run. That is on purpose. Use `--dry-run` to see exactly what would be sent.
+- Placeholders are plain text replacement, with no escaping or checking of values.
+- I have not measured how often any prompt fails. The "Known failure" notes are what I expect, not rates.
 
 MIT licensed.
