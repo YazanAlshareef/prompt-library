@@ -58,15 +58,13 @@ Each file has a purpose, a template with `{{placeholders}}`, an example input, a
 
 The live path is also untested. My one real call failed with `404 NOT_FOUND` because `gemini-2.5-flash` is closed to new users. The error text named `gemini-3.8-flash`, so that is the default now. I never saw it succeed: the next call hung, so I stopped it and added a 30 second timeout. Set `GEMINI_MODEL` if the default does not work for you.
 
-## How an AI coding assistant helped
-It drafted the templates, the script and the tests, and it looked up the Gemini SDK call in the docs. I read every file and wrote `WALKTHROUGH.md` so I can explain each one. The tests run offline with a fake client, so they say nothing about how Gemini behaves.
-
 ## What broke
 - The SDK printed a long traceback on API errors. `main()` now prints one line and replaces the API key with `[redacted]` if it shows up in the message. A test covers that.
 - Substituting placeholders in a loop would expand a `{{x}}` that appears inside a value. `fill()` does one pass instead, with a test.
 - A blocked reply comes back with `text` set to `None`. That now raises a clear error instead of printing `None`.
 
 ## Limits
+- The tests run offline with a fake client, so they say nothing about how Gemini behaves.
 - One provider. `PROVIDERS` in `promptlib.py` is a dict, so a second one is one function.
 - `--var name=@file.txt` reads the file and sends all of it to Gemini on a live run. That is on purpose. Use `--dry-run` to see exactly what would be sent.
 - Placeholders are plain text replacement, with no escaping or checking of values.
