@@ -115,3 +115,24 @@ def test_directory_named_like_prompt_does_not_shadow_it(tmp_path, monkeypatch, c
     monkeypatch.chdir(tmp_path)
     rc = promptlib.main(["explain-excel-formula", "--dry-run", "--var", "formula=x", "--var", "context=y"])
     assert rc == 0
+
+
+BASE = ["explain-excel-formula", "--dry-run", "--var", "formula=x", "--var", "context=y"]
+
+
+def test_unused_var_warns_on_stderr_only(capsys):
+    assert promptlib.main(BASE) == 0
+    clean = capsys.readouterr()
+    assert promptlib.main(BASE + ["--var", "bogus=1"]) == 0
+    got = capsys.readouterr()
+    assert "--var bogus matches no placeholder" in got.err
+    assert got.out == clean.out and clean.err == ""
+
+
+def test_repeated_var_warns_and_keeps_last(capsys):
+    assert promptlib.main(BASE + ["--var", "context=z"]) == 0
+    got = capsys.readouterr()
+    assert "--var context given more than once" in got.err
+    assert "matches no placeholder" not in got.err
+    assert promptlib.main(["explain-excel-formula", "--dry-run", "--var", "formula=x", "--var", "context=z"]) == 0
+    assert got.out == capsys.readouterr().out
