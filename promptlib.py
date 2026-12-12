@@ -3,6 +3,7 @@ import argparse
 import os
 import re
 import sys
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 PLACEHOLDER = re.compile(r"\{\{(\w+)\}\}")
@@ -16,7 +17,7 @@ KEY_PATTERNS = [
 ]
 
 
-def load_template(path):
+def load_template(path: str | Path) -> str:
     """Return the text of the first ```template block in a prompt file."""
     text = Path(path).read_text(encoding="utf-8")
     m = re.search(r"```template\n(.*?)\n```", text, re.S)
@@ -25,11 +26,11 @@ def load_template(path):
     return m.group(1)
 
 
-def placeholders(template):
+def placeholders(template: str) -> list[str]:
     return sorted(set(PLACEHOLDER.findall(template)))
 
 
-def fill(template, values):
+def fill(template: str, values: dict[str, str]) -> str:
     """Replace {{name}} with values[name]. Missing names raise ValueError."""
     missing = [p for p in placeholders(template) if p not in values]
     if missing:
@@ -38,9 +39,9 @@ def fill(template, values):
     return PLACEHOLDER.sub(lambda m: values[m.group(1)], template)
 
 
-def parse_vars(pairs):
+def parse_vars(pairs: Sequence[str]) -> dict[str, str]:
     """['a=1', 'b=@file.txt'] -> {'a': '1', 'b': <file contents>}."""
-    out = {}
+    out: dict[str, str] = {}
     for pair in pairs:
         name, sep, value = pair.partition("=")
         if not sep or not name:
@@ -51,12 +52,12 @@ def parse_vars(pairs):
     return out
 
 
-def load_env():
+def load_env() -> None:
     from dotenv import load_dotenv
     load_dotenv(Path(__file__).parent / ".env.local")
 
 
-def call_gemini(prompt):
+def call_gemini(prompt: str) -> str:
     key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
     if not key:
         raise RuntimeError("no API key: add GEMINI_API_KEY to .env.local (or use --dry-run)")
@@ -73,10 +74,10 @@ def call_gemini(prompt):
 
 
 # the one adapter: add a new provider by adding an entry here
-PROVIDERS = {"gemini": call_gemini}
+PROVIDERS: dict[str, Callable[[str], str]] = {"gemini": call_gemini}
 
 
-def redact(msg):
+def redact(msg: str) -> str:
     """Hide API keys in an error message: the exact env values, plus anything shaped like a key."""
     for var in ("GEMINI_API_KEY", "GOOGLE_API_KEY"):
         if os.environ.get(var):
@@ -86,14 +87,14 @@ def redact(msg):
     return msg
 
 
-def complete(prompt):
+def complete(prompt: str) -> str:
     name = os.environ.get("LLM_PROVIDER", "gemini").lower()
     if name not in PROVIDERS:
         raise RuntimeError(f"unknown LLM_PROVIDER '{name}', choose from: {', '.join(PROVIDERS)}")
     return PROVIDERS[name](prompt)
 
 
-def main(argv=None):
+def main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("prompt", help="name in prompts/ (e.g. sql-from-schema) or a path")
     ap.add_argument("--var", action="append", default=[], help="name=value or name=@file")

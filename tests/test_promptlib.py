@@ -89,7 +89,8 @@ def test_env_load_failure_is_a_short_error(monkeypatch, capsys):
 
 
 class _FakeClient:
-    seen = {}
+    seen: dict[str, object] = {}
+    reply: str | None = None
 
     def __init__(self, api_key, http_options):
         _FakeClient.seen = {"timeout": http_options.timeout, "api_key": api_key}

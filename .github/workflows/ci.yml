@@ -16,4 +16,6 @@ jobs:
       - run: pip install ruff==0.16.9
       - run: ruff check .
       - run: pip install -r requirements.txt -r requirements-dev.txt
+      - run: pip install mypy==2.3.1
+      - run: mypy .
       - run: python -m pytest -q
