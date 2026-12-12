@@ -7,6 +7,13 @@ from pathlib import Path
 
 PLACEHOLDER = re.compile(r"\{\{(\w+)\}\}")
 PROMPT_DIR = Path(__file__).parent / "prompts"
+# Google API keys ("AIza" + 35 or more characters), URL parameters key=, api_key=, api-key=,
+# apikey= and the x-goog-api-key header, whatever the value
+KEY_PATTERNS = [
+    re.compile(r"AIza[0-9A-Za-z_-]{35,}"),
+    re.compile(r"(?i)(?<=[?&])((?:api[_-]?)?key=)[^&\s'\"]+"),
+    re.compile(r"(?i)(x-goog-api-key['\"]?\s*[:=]\s*['\"]?)[^\s'\",}]+"),
+]
 
 
 def load_template(path):
@@ -69,6 +76,16 @@ def call_gemini(prompt):
 PROVIDERS = {"gemini": call_gemini}
 
 
+def redact(msg):
+    """Hide API keys in an error message: the exact env values, plus anything shaped like a key."""
+    for var in ("GEMINI_API_KEY", "GOOGLE_API_KEY"):
+        if os.environ.get(var):
+            msg = msg.replace(os.environ[var], "[redacted]")
+    for pattern in KEY_PATTERNS:
+        msg = pattern.sub(lambda m: (m.group(1) if m.groups() else "") + "[redacted]", msg)
+    return msg
+
+
 def complete(prompt):
     name = os.environ.get("LLM_PROVIDER", "gemini").lower()
     if name not in PROVIDERS:
@@ -106,10 +123,7 @@ def main(argv=None):
         load_env()  # inside the handler: a missing python-dotenv or unreadable .env.local is a short error too
         print(complete(filled))
     except Exception as e:  # network/API errors: short message, no traceback
-        msg = str(e)
-        for var in ("GEMINI_API_KEY", "GOOGLE_API_KEY"):
-            if os.environ.get(var):
-                msg = msg.replace(os.environ[var], "[redacted]")
+        msg = redact(str(e))
         print(f"error: {type(e).__name__}: {msg[:300]}", file=sys.stderr)
         return 1
     return 0

@@ -21,7 +21,7 @@ Each branch was reviewed on its own: tests run, diff read, commit author and mes
 3. A value starting with `@` is always read as a file, no literal escape (promptlib.py:41-42). Effort S, risk medium.
 4. No installable package, loose dependency pins, tests rely on a path hack (tests/test_promptlib.py:6, requirements-dev.txt:1). Effort M, risk medium.
 5. No lint, format or type configuration, no type hints. Effort S to M, risk low.
-6. Key redaction covers exact environment values only (promptlib.py:100-105). Effort S, risk low.
+6. Key redaction covers exact environment values only (promptlib.py:100-105). Effort S, risk low. Done 2026-12-12: redact() also hides AIza... key shapes, key=/api_key=/apikey= URL parameters and x-goog-api-key values.
 7. README does not say `.env.local` must sit next to promptlib.py (README.md:39, promptlib.py:49). Effort S, risk low.
 
 ### Lessons
