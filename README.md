@@ -36,7 +36,7 @@ pip install -r requirements.txt -r requirements-dev.txt
 python -m pytest
 python promptlib.py sql-from-schema --dry-run --var dialect=SQLite --var "schema=books(id, title)" --var "question=How many books are there?"
 ```
-For a live call, copy `.env.example` to `.env.local`, put your key in `GEMINI_API_KEY`, and run the same command without `--dry-run`.
+For a live call, copy `.env.example` to `.env.local` in the repo folder (next to `promptlib.py`; that is the only place it is read from, whatever folder you run the command in), put your key in `GEMINI_API_KEY`, and run the same command without `--dry-run`. A variable already set in your shell wins over the same name in the file. `GEMINI_API_KEY` is used before `GOOGLE_API_KEY`, wherever each comes from.
 
 ## The prompts
 | Prompt | File |
