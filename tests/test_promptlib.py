@@ -215,7 +215,7 @@ def test_redact_hides_key_shapes_not_only_env_values(monkeypatch):
     msg = promptlib.redact(f"400 for {other_key} at https://x.test/v1?alt=sse&key=abc123&y=1")
     assert other_key not in msg and "abc123" not in msg
     assert msg == "400 for [redacted] at https://x.test/v1?alt=sse&key=[redacted]&y=1"
-    assert promptlib.redact("no secrets, monkey=1") == "no secrets, monkey=1"
+    assert promptlib.redact("no secrets, monkey=1, u?monkey=2") == "no secrets, monkey=1, u?monkey=2"
     assert promptlib.redact("u?api_key=s1&apikey=s2 x-goog-api-key: s3 {'x-goog-api-key': 's4'}") == (
         "u?api_key=[redacted]&apikey=[redacted] x-goog-api-key: [redacted] {'x-goog-api-key': '[redacted]'}"
     )
