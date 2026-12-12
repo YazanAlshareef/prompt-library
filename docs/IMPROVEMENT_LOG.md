@@ -16,8 +16,8 @@ Each branch was reviewed on its own: tests run, diff read, commit author and mes
 
 ### Backlog, re-ranked
 
-1. Missing-value error prints with Python repr quotes (promptlib.py:29, 91-93). Effort S, risk low. Changes the exception type, so tests/test_promptlib.py:18 needs a matching edit. Do after the `--var` warnings branch lands, since it edits nearby lines.
-2. `load_env` runs outside the error handler (promptlib.py:97). Effort S, risk low.
+1. Missing-value error prints with Python repr quotes (promptlib.py:29, 91-93). Effort S, risk low. Changes the exception type, so tests/test_promptlib.py:18 needs a matching edit. Do after the `--var` warnings branch lands, since it edits nearby lines. Done 2026-12-12: fill raises ValueError.
+2. `load_env` runs outside the error handler (promptlib.py:97). Effort S, risk low. Done 2026-12-12.
 3. A value starting with `@` is always read as a file, no literal escape (promptlib.py:41-42). Effort S, risk medium.
 4. No installable package, loose dependency pins, tests rely on a path hack (tests/test_promptlib.py:6, requirements-dev.txt:1). Effort M, risk medium.
 5. No lint, format or type configuration, no type hints. Effort S to M, risk low.

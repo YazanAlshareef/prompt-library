@@ -23,10 +23,10 @@ def placeholders(template):
 
 
 def fill(template, values):
-    """Replace {{name}} with values[name]. Missing names raise KeyError."""
+    """Replace {{name}} with values[name]. Missing names raise ValueError."""
     missing = [p for p in placeholders(template) if p not in values]
     if missing:
-        raise KeyError(f"missing values: {', '.join(missing)}")
+        raise ValueError(f"missing values: {', '.join(missing)}")
     # one-pass substitution so a value containing {{x}} is not expanded again
     return PLACEHOLDER.sub(lambda m: values[m.group(1)], template)
 
@@ -96,14 +96,14 @@ def main(argv=None):
             if name not in placeholders(template):
                 print(f"warning: --var {name} matches no placeholder in the template", file=sys.stderr)
         filled = fill(template, values)
-    except (KeyError, ValueError, OSError) as e:
+    except (ValueError, OSError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
     if args.dry_run:
         print(filled)
         return 0
-    load_env()
     try:
+        load_env()  # inside the handler: a missing python-dotenv or unreadable .env.local is a short error too
         print(complete(filled))
     except Exception as e:  # network/API errors: short message, no traceback
         msg = str(e)

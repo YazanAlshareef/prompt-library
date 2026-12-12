@@ -15,7 +15,7 @@ def test_fill_replaces_all_placeholders():
 
 
 def test_fill_missing_value_raises():
-    with pytest.raises(KeyError, match="b"):
+    with pytest.raises(ValueError, match="missing values: b"):
         promptlib.fill("{{a}} {{b}}", {"a": "1"})
 
 
@@ -75,7 +75,17 @@ def test_load_template_without_block_raises(tmp_path):
 
 def test_main_missing_var_exits_2(capsys):
     assert promptlib.main(["explain-excel-formula", "--dry-run"]) == 2
-    assert "missing values" in capsys.readouterr().err
+    assert capsys.readouterr().err == "error: missing values: context, formula\n"  # no repr quotes
+
+
+def test_env_load_failure_is_a_short_error(monkeypatch, capsys):
+    def no_dotenv():
+        raise ModuleNotFoundError("No module named 'dotenv'")
+
+    monkeypatch.setattr(promptlib, "load_env", no_dotenv)
+    rc = promptlib.main(["explain-excel-formula", "--var", "formula=x", "--var", "context=y"])
+    assert rc == 1
+    assert capsys.readouterr().err == "error: ModuleNotFoundError: No module named 'dotenv'\n"
 
 
 class _FakeClient:
