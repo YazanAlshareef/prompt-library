@@ -59,7 +59,7 @@ Each file has a purpose, a template with `{{placeholders}}`, an example input, a
 The live path is also untested. My one real call failed with `404 NOT_FOUND` because `gemini-2.5-flash` is closed to new users. The error text named `gemini-3.8-flash`, so that is the default now. I never saw it succeed: the next call hung, so I stopped it and added a 30 second timeout. Set `GEMINI_MODEL` if the default does not work for you.
 
 ## What broke
-- The SDK printed a long traceback on API errors. `main()` now prints one line and replaces the API key with `[redacted]` if it shows up in the message, along with anything shaped like a Google key (`AIza...`) or a `key=` URL parameter. Tests cover both.
+- The SDK printed a long traceback on API errors. `main()` now prints one line and replaces the API key with `[redacted]` if it shows up in the message, along with anything shaped like a Google key (`AIza...`), a URL parameter ending in `key=` (`key=`, `api_key=`, `apikey=`) or an `x-goog-api-key` header value. Tests cover these.
 - Substituting placeholders in a loop would expand a `{{x}}` that appears inside a value. `fill()` does one pass instead, with a test.
 - A blocked reply comes back with `text` set to `None`. That now raises a clear error instead of printing `None`.
 

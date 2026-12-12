@@ -7,8 +7,13 @@ from pathlib import Path
 
 PLACEHOLDER = re.compile(r"\{\{(\w+)\}\}")
 PROMPT_DIR = Path(__file__).parent / "prompts"
-# Google API keys ("AIza" + 35 characters) and key=... URL parameters, whatever the value
-KEY_PATTERNS = [re.compile(r"AIza[0-9A-Za-z_-]{35}"), re.compile(r"(?i)(?<=[?&]key=)[^&\s'\"]+")]
+# Google API keys ("AIza" + 35 or more characters), URL parameters ending in key (key=, api_key=,
+# apikey=) and the x-goog-api-key header, whatever the value
+KEY_PATTERNS = [
+    re.compile(r"AIza[0-9A-Za-z_-]{35,}"),
+    re.compile(r"(?i)(?<=[?&])([\w-]*key=)[^&\s'\"]+"),
+    re.compile(r"(?i)(x-goog-api-key['\"]?\s*[:=]\s*['\"]?)[^\s'\",}]+"),
+]
 
 
 def load_template(path):
@@ -77,7 +82,7 @@ def redact(msg):
         if os.environ.get(var):
             msg = msg.replace(os.environ[var], "[redacted]")
     for pattern in KEY_PATTERNS:
-        msg = pattern.sub("[redacted]", msg)
+        msg = pattern.sub(lambda m: (m.group(1) if m.groups() else "") + "[redacted]", msg)
     return msg
 
 
