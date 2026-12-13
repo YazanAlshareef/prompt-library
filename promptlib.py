@@ -40,13 +40,15 @@ def fill(template: str, values: dict[str, str]) -> str:
 
 
 def parse_vars(pairs: Sequence[str]) -> dict[str, str]:
-    """['a=1', 'b=@file.txt'] -> {'a': '1', 'b': <file contents>}."""
+    """['a=1', 'b=@file.txt', 'c=@@x'] -> {'a': '1', 'b': <file contents>, 'c': '@x'}."""
     out: dict[str, str] = {}
     for pair in pairs:
         name, sep, value = pair.partition("=")
         if not sep or not name:
             raise ValueError(f"bad --var '{pair}', expected name=value")
-        if value.startswith("@"):
+        if value.startswith("@@"):  # escape: @@text is the literal value @text
+            value = value[1:]
+        elif value.startswith("@"):
             value = Path(value[1:]).read_text(encoding="utf-8").rstrip("\n")
         out[name] = value
     return out
