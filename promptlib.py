@@ -52,6 +52,19 @@ def parse_vars(pairs: Sequence[str]) -> dict[str, str]:
     return out
 
 
+def var_warnings(pairs: Sequence[str], template: str) -> list[str]:
+    """Warnings for --var names given more than once or matching no placeholder, sorted by name."""
+    names = [pair.partition("=")[0] for pair in pairs]
+    known = placeholders(template)
+    out = []
+    for name in sorted(set(names)):
+        if names.count(name) > 1:
+            out.append(f"--var {name} given more than once, using the last value")
+        if name not in known:
+            out.append(f"--var {name} matches no placeholder in the template")
+    return out
+
+
 def load_env() -> None:
     from dotenv import load_dotenv
     load_dotenv(Path(__file__).parent / ".env.local")
@@ -107,12 +120,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         template = load_template(path)
         values = parse_vars(args.var)
-        names = [v.partition("=")[0] for v in args.var]
-        for name in sorted(set(names)):
-            if names.count(name) > 1:
-                print(f"warning: --var {name} given more than once, using the last value", file=sys.stderr)
-            if name not in placeholders(template):
-                print(f"warning: --var {name} matches no placeholder in the template", file=sys.stderr)
+        for warning in var_warnings(args.var, template):
+            print(f"warning: {warning}", file=sys.stderr)
         filled = fill(template, values)
     except (ValueError, OSError) as e:
         print(f"error: {e}", file=sys.stderr)
