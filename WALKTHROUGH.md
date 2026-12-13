@@ -18,12 +18,12 @@ Every file, and what it does.
 - `load_template` pulls the `template` block out of a prompt file and raises if there is none.
 - `placeholders` lists the `{{names}}` in a template.
 - `fill` swaps each name for its value in a single pass and raises if a value is missing.
-- `parse_vars` turns `--var name=value` (or `name=@file`) into a dict.
+- `parse_vars` turns `--var name=value` (or `name=@file`, which reads the file; `name=@@text` is the literal `@text`) into a dict.
 - `call_gemini` makes the API call with a 30 second timeout and raises on an empty reply.
 - `PROVIDERS` and `complete` pick the provider from `LLM_PROVIDER`.
 - `main` is the command line. Exit code 2 means bad input, 1 means the call failed. `--dry-run` prints the filled prompt and stops.
 
-**`tests/test_promptlib.py`** has 29 tests, all offline. They cover filling, missing values, no double expansion, `--var` parsing, dry run, an unknown provider, key redaction, the error exit codes, the timeout and the empty reply (both with a fake client). One test checks that every prompt file has all five sections and at least one placeholder.
+**`tests/test_promptlib.py`** has 30 tests, all offline. They cover filling, missing values, no double expansion, `--var` parsing, dry run, an unknown provider, key redaction, the error exit codes, the timeout and the empty reply (both with a fake client). One test checks that every prompt file has all five sections and at least one placeholder.
 
 **`docs/prompt-checklist.md`** is a short checklist for writing a prompt.
 

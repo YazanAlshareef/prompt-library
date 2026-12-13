@@ -226,3 +226,10 @@ def test_var_warnings_lists_repeated_and_unused_names_in_order():
         "--var z matches no placeholder in the template",
     ]
     assert promptlib.var_warnings([], "{{a}}") == []
+
+
+def test_parse_vars_double_at_is_literal(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)  # no file named "@x" or "x" here
+    assert promptlib.parse_vars(["a=@@x", "b=@@@y", "c=x@y"]) == {"a": "@x", "b": "@@y", "c": "x@y"}
+    (tmp_path / "f.txt").write_text("from file\n", encoding="utf-8")
+    assert promptlib.parse_vars(["d=@f.txt"]) == {"d": "from file"}
