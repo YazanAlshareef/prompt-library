@@ -29,3 +29,13 @@ Each branch was reviewed on its own: tests run, diff read, commit author and mes
 - Two of the three new tests in the CLI branch read `.env.local` if it exists. Patch `load_env` in every test that calls `main`.
 - A worktree branch must be created from `main`, not from the current branch, or unrelated commits come along.
 - Not checked: live Gemini calls, the default model name, and lint or type results.
+
+## 2026-12-13, status update
+
+The "Done this cycle (branches awaiting review, not merged)" heading above is out of date. Checked against main (a0791e2):
+
+- The three cycle-1 branches are merged: prompt-name shadowing (5ad3c4c), `--var` warnings (940c31d) and the CLI error-path tests (a978e06). The warnings now live in `var_warnings()` with its own test (pull request #7).
+- Backlog items 1, 2, 6 and 7 are done (pull requests #3 to #5). Item 5 is done except a formatter: ruff and mypy run in CI (#1, #6).
+- Still open: item 3 (no escape for a literal value starting with `@`) and item 4 (no installable package, loose pins, the `sys.path` line in tests/test_promptlib.py).
+- 29 tests pass on main.
+- Still not checked: live Gemini calls and the default model name.
