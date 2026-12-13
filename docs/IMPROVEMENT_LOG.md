@@ -39,4 +39,5 @@ The "Done this cycle (branches awaiting review, not merged)" heading above is ou
 - Still open: item 3 (no escape for a literal value starting with `@`) and item 4 (no installable package, loose pins, the `sys.path` line in tests/test_promptlib.py).
 - 29 tests pass on main.
 - Still not checked: live Gemini calls and the default model name.
-- Item 3 done after this update: `--var name=@@text` passes the literal value `@text`; a single `@` still reads a file. Before, `@@text` tried to read a file named `@text`.
+- Item 4 partly done after this update: pytest.ini puts the repo root on the import path (the `sys.path` line in the tests is gone) and requirements are capped below the next major versions (google-genai <4, python-dotenv <2, pytest <10). Not done: an installable package; for a one-file CLI it adds little (pull request #9).
+- Item 3 done after this update: `--var name=@@text` passes the literal value `@text`; a single `@` still reads a file. Before, `@@text` tried to read a file named `@text` (pull request #10).
