@@ -220,3 +220,13 @@ def test_redact_hides_key_shapes_not_only_env_values(monkeypatch):
     assert promptlib.redact("u?api_key=s1&apikey=s2 x-goog-api-key: s3 {'x-goog-api-key': 's4'}") == (
         "u?api_key=[redacted]&apikey=[redacted] x-goog-api-key: [redacted] {'x-goog-api-key': '[redacted]'}"
     )
+
+
+def test_var_warnings_lists_repeated_and_unused_names_in_order():
+    pairs = ["z=1", "a=1", "z=2", "a=2", "b=3"]
+    assert promptlib.var_warnings(pairs, "{{a}} {{b}}") == [
+        "--var a given more than once, using the last value",
+        "--var z given more than once, using the last value",
+        "--var z matches no placeholder in the template",
+    ]
+    assert promptlib.var_warnings([], "{{a}}") == []
