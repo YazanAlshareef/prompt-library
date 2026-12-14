@@ -29,6 +29,14 @@ flowchart LR
     B -->|live run| E[Gemini adapter] --> F[print reply]
 ```
 
+## At a glance
+
+![How prompt-library fits together (animated)](docs/assets/hero.svg)
+
+![The five prompts and the failure each file expects.](docs/assets/results.svg)
+
+*The five prompts and the failure each file expects. Not measured rates; no live Gemini run. Both images are SVG; PNG copies are in `docs/assets/`.*
+
 ## Quick start
 ```bash
 git clone https://github.com/YazanAlshareef/prompt-library.git && cd prompt-library
