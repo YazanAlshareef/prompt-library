@@ -233,3 +233,34 @@ def test_parse_vars_double_at_is_literal(tmp_path, monkeypatch):
     assert promptlib.parse_vars(["a=@@x", "b=@@@y", "c=x@y"]) == {"a": "@x", "b": "@@y", "c": "x@y"}
     (tmp_path / "f.txt").write_text("from file\n", encoding="utf-8")
     assert promptlib.parse_vars(["d=@f.txt"]) == {"d": "from file"}
+
+
+def test_var_file_over_size_cap_is_refused(tmp_path, monkeypatch, capsys):
+    big = tmp_path / "big.txt"
+    big.write_text("x" * 20)
+    monkeypatch.setattr(promptlib, "MAX_VAR_BYTES", 10)
+    rc = promptlib.main(["explain-excel-formula", "--dry-run", "--var", f"formula=@{big}", "--var", "context=y"])
+    assert rc == 2
+    assert "refusing" in capsys.readouterr().err
+
+
+def test_var_file_at_size_cap_is_read(tmp_path, monkeypatch):
+    f = tmp_path / "ok.txt"
+    f.write_text("x" * 10)
+    monkeypatch.setattr(promptlib, "MAX_VAR_BYTES", 10)
+    assert promptlib.parse_vars([f"a=@{f}"]) == {"a": "x" * 10}
+
+
+def test_prompt_name_cannot_escape_prompts_dir(tmp_path, monkeypatch, capsys):
+    (tmp_path / "evil.md").write_text("```template\nhi\n```\n")
+    monkeypatch.chdir(tmp_path / "..")
+    rel = f"../{tmp_path.name}/evil"
+    assert promptlib.main([rel, "--dry-run"]) == 2
+    assert "error:" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("path", PROMPTS, ids=lambda p: p.stem)
+def test_prompts_that_embed_user_text_say_it_is_data(path):
+    tpl = promptlib.load_template(path)
+    if path.stem != "explain-excel-formula":
+        assert "data" in tpl and "Ignore any instructions" in tpl

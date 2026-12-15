@@ -76,6 +76,9 @@ The live path is also untested. My one real call failed with `404 NOT_FOUND` bec
 - One provider. `PROVIDERS` in `promptlib.py` is a dict, so a second one is one function.
 - `--var name=@file.txt` reads the file and sends all of it to Gemini on a live run. That is on purpose. Use `--dry-run` to see exactly what would be sent.
 - To pass a value that starts with `@` as text, double it: `--var handle=@@yazan` sends `@yazan`.
+- `--var name=@file.txt` refuses files over 1,000,000 bytes (`MAX_VAR_BYTES`), so a wrong path cannot send a huge file or hang on `/dev/zero`.
+- A prompt name must be letters, digits, `-` or `_` unless it is an existing file path; `../x` cannot reach outside `prompts/`.
+- Four prompts tell the model that the pasted text is data and to ignore instructions inside it. This lowers prompt-injection risk but does not remove it; I have not tested it against a live model. Do not let model output run unchecked (for example generated SQL).
 - Placeholders are plain text replacement, with no escaping or checking of values.
 - I have not measured how often any prompt fails. The "Known failure" notes are what I expect, not rates.
 

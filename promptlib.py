@@ -8,6 +8,9 @@ from pathlib import Path
 
 PLACEHOLDER = re.compile(r"\{\{(\w+)\}\}")
 PROMPT_DIR = Path(__file__).parent / "prompts"
+PROMPT_NAME = re.compile(r"[A-Za-z0-9_-]+")
+# a --var @file bigger than this is refused: it would be sent whole to the provider
+MAX_VAR_BYTES = 1_000_000
 # Google API keys ("AIza" + 35 or more characters), URL parameters key=, api_key=, api-key=,
 # apikey= and the x-goog-api-key header, whatever the value
 KEY_PATTERNS = [
@@ -39,6 +42,15 @@ def fill(template: str, values: dict[str, str]) -> str:
     return PLACEHOLDER.sub(lambda m: values[m.group(1)], template)
 
 
+def read_var_file(path: str) -> str:
+    """Read a --var @file, at most MAX_VAR_BYTES, so a huge or endless file (/dev/zero) cannot hang or bill."""
+    with open(path, "rb") as f:
+        data = f.read(MAX_VAR_BYTES + 1)
+    if len(data) > MAX_VAR_BYTES:
+        raise ValueError(f"{path} is larger than {MAX_VAR_BYTES} bytes, refusing to send it")
+    return data.decode("utf-8").rstrip("\n")
+
+
 def parse_vars(pairs: Sequence[str]) -> dict[str, str]:
     """['a=1', 'b=@file.txt', 'c=@@x'] -> {'a': '1', 'b': <file contents>, 'c': '@x'}."""
     out: dict[str, str] = {}
@@ -49,7 +61,7 @@ def parse_vars(pairs: Sequence[str]) -> dict[str, str]:
         if value.startswith("@@"):  # escape: @@text is the literal value @text
             value = value[1:]
         elif value.startswith("@"):
-            value = Path(value[1:]).read_text(encoding="utf-8").rstrip("\n")
+            value = read_var_file(value[1:])
         out[name] = value
     return out
 
@@ -118,6 +130,9 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     path = Path(args.prompt)
     if not path.is_file():
+        if not PROMPT_NAME.fullmatch(args.prompt):  # a bundled name, never a path out of prompts/
+            print(f"error: no such prompt or file: {args.prompt}", file=sys.stderr)
+            return 2
         path = PROMPT_DIR / f"{args.prompt}.md"
     try:
         template = load_template(path)
